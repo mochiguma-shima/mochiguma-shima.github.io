@@ -66,7 +66,7 @@ function chooseRest(){
   if(roomKey==='home' && variant()==='night'){ const opts=[r.rest,...HOME_REST_EXTRA].filter(b=>HAS.has(b+'.jpg')||HAS.has(b+'_night.jpg')); restImg=img(pick(opts)); }
   else restImg=img(r.rest);
 }
-function setRoom(){ const r=ROOMS[roomKey]; $('#roomA').src=img(r.focus); if(!restImg) chooseRest(); $('#roomB').src=restImg; $('#title').textContent=r.title; setRest(mode==='break'||mode==='record'); }
+function setRoom(){ const r=ROOMS[roomKey]; try{ ['','_day','_winter','_spring'].forEach(s=>{ mochiImg(`mochi_${roomKey}${s}.png`); mochiImg(`mochi_${roomKey}${s}_hand.png`); }); }catch(e){} $('#roomA').src=img(r.focus); if(!restImg) chooseRest(); $('#roomB').src=restImg; $('#title').textContent=r.title; setRest(mode==='break'||mode==='record'); }
 function setRest(on){ $('#roomB').style.opacity=on?1:0; }
 
 /* ================= 島の描画 ================= */
@@ -284,11 +284,34 @@ function seasonParticles(c,clip){
     petals.forEach(f=>{ f.y+=f.v; f.x+=Math.sin(t*.8+f.p)*1.2+.4; if(f.y>H||f.x>W){f.y=-5;f.x=Math.random()*W;} c.beginPath(); c.ellipse(f.x,f.y,f.r,f.r*.55,t+f.p,0,7); c.fill(); }); c.restore(); }
 }
 const homeWindow=c=>{ c.beginPath(); c.rect(450,40,790,490); c.clip(); };
+
+/* ================= もちぐまの小さな動き（呼吸と、集中中の鉛筆） ================= */
+var mochiImgs={};
+function mochiImg(name){ if(!HAS.has(name)) return null; if(!mochiImgs[name]){ const i=new Image(); i.src='img/'+name; mochiImgs[name]=i; } const i=mochiImgs[name]; return i.complete&&i.naturalWidth?i:null; }
+const writing={on:false,until:0};
+function drawMochi(now){
+  const M=(window.MOCHI||{})[roomKey]; if(!M) return;
+  if(mode==='break'||mode==='record') return;            // 休憩中は別の絵なので動かさない
+  const suf=roomKey==='home'&&variant()!=='night'?'_'+variant():'';
+  const body=mochiImg(`mochi_${roomKey}${suf}.png`)||mochiImg(`mochi_${roomKey}.png`); if(!body) return;
+  const [x,y,w,h,hand]=M, t=now/1000;
+  const b=(1-Math.cos(t*2*Math.PI/4.2))/2;                 // 4.2秒で1呼吸
+  fx.save(); fx.translate(x+w/2,y+h); fx.scale(1+.004*b,1+.016*b); fx.drawImage(body,-w/2,-h);
+  if(hand){
+    if(mode==='focus'){ if(now>writing.until){ writing.on=!writing.on; writing.until=now+(writing.on?2200+Math.random()*3500:900+Math.random()*2200); } }
+    else writing.on=false;
+    const hi=mochiImg(`mochi_${roomKey}${suf}_hand.png`)||mochiImg(`mochi_${roomKey}_hand.png`);
+    if(hi&&writing.on){ const dx=2.2*Math.sin(t*9.5)+.9*Math.sin(t*23), dy=1.3*Math.sin(t*14+1)+.5*Math.sin(t*31);
+      fx.drawImage(hi,-w/2+hand[0]+dx,-h+hand[1]+dy); }
+  }
+  fx.restore();
+}
 function drawFx(){
   requestAnimationFrame(drawFx);
   fx.clearRect(0,0,W,H); ifx.clearRect(0,0,W,H);
   if(onIsland){ seasonParticles(ifx); return; }
   const r=ROOMS[roomKey];
+  drawMochi(performance.now());
   if(roomKey==='home') seasonParticles(fx,homeWindow);
   if(r.fx==='rain'){ fx.save(); fx.beginPath(); [[838,375,165],[515,375,115],[1170,375,115],[270,355,90],[1545,345,100]].forEach(([x,y,rr])=>{fx.moveTo(x+rr,y);fx.arc(x,y,rr,0,7);}); fx.clip();
     fx.strokeStyle='rgba(205,220,255,.55)'; fx.lineWidth=1.6;
