@@ -287,7 +287,7 @@ const homeWindow=c=>{ c.beginPath(); c.rect(450,40,790,490); c.clip(); };
 
 /* ================= もちぐまの小さな動き（呼吸と、集中中の鉛筆） ================= */
 var mochiImgs={};
-function mochiImg(name){ if(!HAS.has(name)) return null; if(!mochiImgs[name]){ const i=new Image(); i.src='img/'+name; mochiImgs[name]=i; } const i=mochiImgs[name]; return i.complete&&i.naturalWidth?i:null; }
+function mochiImg(name){ name=(window.MOCHI_FILES||{})[name]||name; if(!HAS.has(name)) return null; if(!mochiImgs[name]){ const i=new Image(); i.src='img/'+name; mochiImgs[name]=i; } const i=mochiImgs[name]; return i.complete&&i.naturalWidth?i:null; }
 const writing={on:false,until:0};
 function drawMochi(now){
   const M=(window.MOCHI||{})[roomKey]; if(!M) return;
