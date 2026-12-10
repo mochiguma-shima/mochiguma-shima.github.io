@@ -66,7 +66,7 @@ function chooseRest(){
   if(roomKey==='home' && variant()==='night'){ const opts=[r.rest,...HOME_REST_EXTRA].filter(b=>HAS.has(b+'.jpg')||HAS.has(b+'_night.jpg')); restImg=img(pick(opts)); }
   else restImg=img(r.rest);
 }
-function setRoom(){ const r=ROOMS[roomKey]; try{ ['','_day','_winter','_spring'].forEach(s=>{ mochiImg(`mochi_${roomKey}${s}.png`); mochiImg(`mochi_${roomKey}${s}_hand.png`); }); }catch(e){} $('#roomA').src=img(r.focus); if(!restImg) chooseRest(); $('#roomB').src=restImg; $('#title').textContent=r.title; setRest(mode==='break'||mode==='record'); }
+function setRoom(){ const r=ROOMS[roomKey]; try{ ['','_day','_winter','_spring'].forEach(s=>{ mochiImg(`mochi_${roomKey}${s}.png`); mochiImg(`mochi_${roomKey}${s}_pen.png`); }); }catch(e){} $('#roomA').src=img(r.focus); if(!restImg) chooseRest(); $('#roomB').src=restImg; $('#title').textContent=r.title; setRest(mode==='break'||mode==='record'); }
 function setRest(on){ $('#roomB').style.opacity=on?1:0; }
 
 /* ================= 島の描画 ================= */
@@ -295,14 +295,17 @@ function drawMochi(now){
   const suf=roomKey==='home'&&variant()!=='night'?'_'+variant():'';
   const body=mochiImg(`mochi_${roomKey}${suf}.png`)||mochiImg(`mochi_${roomKey}.png`); if(!body) return;
   const [x,y,w,h,hand]=M, t=now/1000;
+  if(hand && !(mochiImg(`mochi_${roomKey}${suf}_pen.png`)||mochiImg(`mochi_${roomKey}_pen.png`))) return;   // 鉛筆の部品がまだなら元の絵のまま
   const b=(1-Math.cos(t*2*Math.PI/4.2))/2;                 // 4.2秒で1呼吸
   fx.save(); fx.translate(x+w/2,y+h); fx.scale(1+.004*b,1+.016*b); fx.drawImage(body,-w/2,-h);
   if(hand){
     if(mode==='focus'){ if(now>writing.until){ writing.on=!writing.on; writing.until=now+(writing.on?2200+Math.random()*3500:900+Math.random()*2200); } }
     else writing.on=false;
-    const hi=mochiImg(`mochi_${roomKey}${suf}_hand.png`)||mochiImg(`mochi_${roomKey}_hand.png`);
-    if(hi&&writing.on){ const dx=2.2*Math.sin(t*9.5)+.9*Math.sin(t*23), dy=1.3*Math.sin(t*14+1)+.5*Math.sin(t*31);
-      fx.drawImage(hi,-w/2+hand[0]+dx,-h+hand[1]+dy); }
+    // 鉛筆は丸ごと別の部品。指のあたり（支点）を中心に少し傾けて、ペン先を動かす
+    const pen=mochiImg(`mochi_${roomKey}${suf}_pen.png`)||mochiImg(`mochi_${roomKey}_pen.png`);
+    if(pen){ const [px,py,gx,gy]=hand; let ang=0, sx=0;
+      if(writing.on){ ang=.055*Math.sin(t*8.5)+.02*Math.sin(t*21); sx=1.2*Math.sin(t*2.1); }
+      fx.save(); fx.translate(-w/2+gx+sx,-h+gy); fx.rotate(ang); fx.drawImage(pen,px-gx,py-gy); fx.restore(); }
   }
   fx.restore();
 }
