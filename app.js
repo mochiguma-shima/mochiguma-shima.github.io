@@ -414,7 +414,7 @@ async function openPip(){
 function updatePip(){ if(!pip||pip.closed) return; const r=ROOMS[roomKey];
   pip.document.getElementById('pbg').style.backgroundImage=`url(${new URL(mode==='break'?(restImg||img(r.rest)):img(r.focus),location.href)})`;
   pip.document.getElementById('pl').textContent=$('#label').textContent; pip.document.getElementById('pc').textContent=$('#clock').textContent; }
-$('#pipBtn').onclick=openPip;
+$('#pipBtn').onclick=openPip; if(!('documentPictureInPicture' in window)) $('#pipBtn').style.display='none';
 
 /* ================= 確認用（?dev のときだけ表示） ================= */
 $('#fastBtn').onclick=()=>{ fast=!fast; $('#fastBtn').textContent='早送り：'+(fast?'ON':'OFF'); if(mode==='ready'){ left=LEN().f; render(); } };
