@@ -50,6 +50,7 @@
   .card{background:#fbf3e4;color:#4a3a2a;border-radius:18px;padding:22px 24px;width:min(460px,86%);box-sizing:border-box;max-height:calc(100% - 16px);overflow:auto;-webkit-overflow-scrolling:touch;box-shadow:0 20px 50px rgba(0,0,0,.45)}
   .card h3{margin:0 0 6px;font-size:18px}
   .card p{margin:0 0 12px;font-size:14px;line-height:1.7}
+  .card input#nameText{width:100%;box-sizing:border-box;border:1px solid #d9c6a5;border-radius:10px;padding:10px;font-size:16px;font-family:inherit;background:#fffaf1;color:#4a3a2a}
   .card textarea{width:100%;box-sizing:border-box;border:1px solid #d9c6a5;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;resize:none;background:#fffaf1}
   .card .row{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
   .card .btn{color:#4a3a2a;background:#efe2c8;border-color:#d9c6a5;backdrop-filter:none}
@@ -239,12 +240,23 @@
     </div>
   </div></div>
 
+  <div class="modal" id="nameModal"><div class="card">
+    <h3>なんて呼んだらいい？</h3>
+    <p>もちぐまが、この名前で呼んでくれるよ。<br>「ゆいちゃん」「ゆい」みたいに、呼んでほしい形で入れてね。<br><span style="font-size:12px;opacity:.75">名前はこの端末の中だけに保存されて、どこにも送られません。</span></p>
+    <input id="nameText" maxlength="12" autocomplete="off" placeholder="例：ゆいちゃん">
+    <div class="row">
+      <button class="btn" id="nameLater">あとで</button>
+      <button class="btn main" id="nameOk" disabled>これで呼んでね</button>
+    </div>
+  </div></div>
+
   <div class="modal" id="letterModal"><div class="card">
     <h3 id="letterTitle">もちぐまからのおてがみ</h3>
     <div class="letter" id="letterBody"></div>
     <div class="row">
       <button class="btn" id="exportBtn">記録を保存</button>
       <button class="btn" id="importBtn">記録を読み込む</button>
+      <button class="btn" id="nameBtn">呼び方を変える</button>
       <button class="btn main" id="letterClose">とじる</button>
     </div>
     <input type="file" id="importFile" accept="application/json" style="display:none">

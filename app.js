@@ -157,10 +157,13 @@ function goRoom(b){
 $('#islandBtn').onclick=goIsland; $('#backBtn').onclick=()=>goRoom(null);
 
 /* ================= もちぐまのことば ================= */
+/* 名前：S.name（この端末だけに保存）。セリフの半分くらいで呼ぶ */
+function callName(p=.5){ return S.name && Math.random()<p ? S.name : ''; }
+const hey=(n,msg)=> n? `${n}、${msg}` : msg;
 function say(msg,ms=2600){ const b=$('#bubble'); b.textContent=msg; b.classList.add('show'); clearTimeout(say.h); say.h=setTimeout(()=>b.classList.remove('show'),ms); }
 function toast(msg,ms=3400){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),ms); }
 const FOCUS_LINES=['まだだよ、いっしょにがんばろ','いいかんじ','あとちょっと…かも','もちぐまも集中してる','えらい'];
-$('#mochiHit').onclick=()=>{ if(mode==='focus') say(pick(FOCUS_LINES)); else if(mode==='break') say(pick(['ひと休み〜','島を見てきてもいいよ','のびのび〜'])); else say('いっしょにやる？'); };
+$('#mochiHit').onclick=()=>{ if(mode==='focus') say(hey(callName(.3),pick(FOCUS_LINES))); else if(mode==='break') say(hey(callName(.3),pick(['ひと休み〜','島を見てきてもいいよ','のびのび〜']))); else say(hey(callName(.6),'いっしょにやる？')); };
 
 /* ================= 休憩中のできごと ================= */
 const LETTERS=[
@@ -190,7 +193,7 @@ function breakEvent(force){
     if(e==='cat'){ showItem('item_cat',{left:'70%',bottom:'16%',width:'9%'},()=>{ say(pick(['にゃ〜','ねこさん、遊びに来たの？','いっしょに休憩しよ'])); }); say('あれ、ねこが遊びに来たよ',4000); }
   },1500);
 }
-function openLetter(from,body){ $('#letterTitle').textContent=from; $('#letterBody').textContent=body; $('#exportBtn').style.display='none'; $('#importBtn').style.display='none'; $('#letterModal').classList.add('open'); }
+function openLetter(from,body){ $('#letterTitle').textContent=from; $('#letterBody').textContent=(S.name?`${S.name}へ\n\n`:'')+body; $('#exportBtn').style.display='none'; $('#importBtn').style.display='none'; $('#nameBtn').style.display='none'; $('#letterModal').classList.add('open'); }
 
 /* ================= タイマー（見えている間だけ進む） ================= */
 let fast=false; const LEN=()=>fast?{f:8,b:10}:{f:25*60,b:5*60};
@@ -207,7 +210,7 @@ function tick(){
   render();
 }
 function onVisible(){ tick(); if(document.visibilityState!=='visible') return;
-  if(awayLost>1 && mode==='focus') say(`待ってたよ。いなかった${Math.round(awayLost/60)||1}分ぶんは数えないね`,4200);
+  if(awayLost>1 && mode==='focus') say(hey(S.name,`待ってたよ。いなかった${Math.round(awayLost/60)||1}分ぶんは数えないね`),4200);
   awayLost=0; }
 document.addEventListener('visibilitychange',onVisible);
 function start(){ last=performance.now(); clearInterval(iv); iv=setInterval(tick,500); }
@@ -217,7 +220,8 @@ const CHEER_POSES={
   praise:[['cheer_clap','m-clap','sparkle'],['cheer_good','m-nod','sparkle'],['cheer_hanamaru','m-bob','petal'],['cheer_pat','m-sway','sparkle']],
   joy:[['joy_banzai','m-hop','confetti'],['joy_cheeks','m-wiggle','heart'],['joy_dance','m-dance','note'],['joy_flower','m-bob','petal']],
 };
-const PRAISE_LINES=[
+const PRAISE_LINES=N=>[
+  ...(N?[[`${N}、えらい！`,'25分、さいごまでがんばれたね'],[`さすが${N}！`,'もちぐま、となりで見てて感心しちゃった']]:[]),
   ['25分おつかれさま！','さいごまで集中できたね。えらい！'],
   ['すごい！','25分、ちゃんとやりきったね'],
   ['はなまる！','きょうの1回目、しっかりできたよ'],
@@ -225,7 +229,8 @@ const PRAISE_LINES=[
   ['えらいえらい','集中してる顔、かっこよかったよ'],
   ['やりきったね！','はじめるのがいちばんむずかしいのに、ちゃんとできたね'],
 ];
-const JOY_LINES=n=>[
+const JOY_LINES=(n,N)=>[
+  ...(N?[[`${N}、すごい！`,`${N}ががんばってると、もちぐまもうれしい`],[`やったね、${N}！`,`きょうは${n}回目。いっしょにいられてうれしいな`]]:[]),
   [`きょう${n}回目！`,`もう${n*25}分も！ もちぐま、うれしい〜`],
   ['やったー！',`きょうは${n}回もがんばれたね！`],
   ['うれしい！','がんばってるのを見てると、もちぐまも元気になるよ'],
@@ -252,7 +257,8 @@ function showCheer(after){
   const today=S.log.filter(l=>l.d===dayStr()).length+1, joy=today>=2;
   const poses=CHEER_POSES[joy?'joy':'praise'].filter(p=>HAS.has(p[0]+'.png'));
   const [imgName,anim,kind]=poses.length? pickNew(poses,joy?'cj':'cp') : [null,'m-bob',joy?'confetti':'sparkle'];
-  const [big,small]=cheerLine(today)||pickNew(joy?JOY_LINES(today):PRAISE_LINES, joy?'lj':'lp');
+  let [big,small]=cheerLine(today)||pickNew(joy?JOY_LINES(today,S.name):PRAISE_LINES(S.name), joy?'lj':'lp');
+  if(S.name && !big.includes(S.name) && !small.includes(S.name) && !small.startsWith('もちぐま') && Math.random()<.5) small=hey(S.name,small);
   const im=$('#cheerImg'); im.className=anim; im.style.display=imgName?'':'none'; if(imgName) im.src='img/'+imgName+'.png';
   const m=$('#cheerMochi'); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter');
   $('#cheerBig').textContent=big; $('#cheerSmall').textContent=small;
@@ -296,7 +302,7 @@ function finish(){
   if(mode==='focus'){ mode='record'; clearInterval(iv); chooseRest(); $('#roomB').src=restImg; setRest(true); document.body.classList.remove('focus');
     showCheer(openRecord); }
   else if(mode==='break'){ mode='ready'; left=LEN().f; clearInterval(iv); setRest(false); hideItem();
-    if(onIsland) goRoom(null); say('休憩おわり。つぎもいっしょにやる？',4000); }
+    if(onIsland) goRoom(null); say(hey(callName(),'休憩おわり。つぎもいっしょにやる？'),4000); }
 }
 function render(){
   $('#clock').textContent=fmt(left);
@@ -308,7 +314,7 @@ function render(){
 }
 $('#startBtn').onclick=()=>{
   ensureAudio();
-  if(mode==='ready'){ mode='focus'; left=LEN().f; away=0; awayLost=0; document.body.classList.add('focus'); setRest(false); hideItem(); start(); say('いっしょにがんばろ'); }
+  if(mode==='ready'){ mode='focus'; left=LEN().f; away=0; awayLost=0; document.body.classList.add('focus'); setRest(false); hideItem(); start(); say(hey(callName(),'いっしょにがんばろ')); }
   else if(mode==='focus'){ mode='paused'; clearInterval(iv); document.body.classList.remove('focus'); say('ちょっと休憩？ 待ってるね'); }
   else if(mode==='paused'){ mode='focus'; document.body.classList.add('focus'); start(); }
   else if(mode==='break'){ left=0; finish(); }
@@ -335,10 +341,10 @@ $('#recOk').onclick=()=>{
 
 /* ================= 記録とおてがみ ================= */
 $('#letterBtn').onclick=()=>{
-  $('#letterTitle').textContent='もちぐまからのおてがみ'; $('#exportBtn').style.display=''; $('#importBtn').style.display='';
+  $('#letterTitle').textContent='もちぐまからのおてがみ'; $('#exportBtn').style.display=''; $('#importBtn').style.display=''; $('#nameBtn').style.display='';
   const now=new Date(), week=[]; for(let i=0;i<7;i++){ const d=new Date(now); d.setDate(now.getDate()-i); week.push(dayStr(d)); }
   const items=S.log.filter(l=>week.includes(l.d)), days=new Set(items.map(l=>l.d)).size;
-  let body= items.length? `この7日間で ${items.length}回（${items.length*25}分）、${days}日がんばったね。\nもちぐまはちゃんと見てたよ。\n\n` : 'まだ記録がないよ。はじめの25分、いっしょにやってみよう。\n';
+  let body= (S.name?`${S.name}へ\n\n`:'') + (items.length? `この7日間で ${items.length}回（${items.length*25}分）、${days}日がんばったね。\nもちぐまはちゃんと見てたよ。\n\n` : 'まだ記録がないよ。はじめの25分、いっしょにやってみよう。\n');
   const byDay={}; items.forEach(l=>(byDay[l.d]=byDay[l.d]||[]).push(l));
   Object.keys(byDay).sort().reverse().forEach(d=>{ body+=`■ ${d.slice(5).replace('-','/')}\n`+byDay[d].map(l=>`　${l.t}　${l.text}`).join('\n')+'\n'; });
   if(items.length) body+='\nこの調子で、また明日もいっしょにやろうね。\n　　　　　　　　　　もちぐまより';
@@ -510,7 +516,7 @@ $('#wipeBtn').onclick=()=>{ if(!confirm('記録を全部消して最初からに
 if(S.island>=unlockedIslands()) S.island=0;
 initReveal(); setRoom(); render();
 requestAnimationFrame(drawIsland); requestAnimationFrame(drawFx);
-setTimeout(()=>say(S.done? 'おかえり。今日もいっしょにやる？' : 'はじめまして、もちぐまだよ。いっしょに勉強しよ',4000),800);
+setTimeout(()=>say(S.done? hey(S.name,'おかえり。今日もいっしょにやる？') : hey(S.name,'はじめまして、もちぐまだよ。いっしょに勉強しよ'),4000),800);
 // 季節・時刻が変わったら絵を切り替える（1分ごとに確認）
 let lastV=variant(); setInterval(()=>{ const v=variant(); if(v!==lastV){ lastV=v; restImg=null; setRoom(); } },60000);
 
@@ -536,9 +542,17 @@ function showGuide(i){ gi=Math.max(0,Math.min(GUIDE.length-1,i)); const g=GUIDE[
   $('#gStep').textContent=`つかいかた ${gi+1} / ${GUIDE.length}`; $('#gImg').src=g.img; $('#gTitle').textContent=g.t; $('#gText').textContent=g.p;
   $('#gDots').innerHTML=GUIDE.map((_,k)=>`<i class="${k===gi?'on':''}"></i>`).join('');
   $('#gPrev').style.visibility=gi?'visible':'hidden'; $('#gNext').textContent=gi===GUIDE.length-1?'はじめよう':'つぎへ'; $('#helpModal').classList.add('open'); }
-function closeGuide(){ $('#helpModal').classList.remove('open'); if(!S.guided){ S.guided=1; save(); } }
+function closeGuide(){ $('#helpModal').classList.remove('open'); if(!S.guided){ S.guided=1; save(); } if(!S.askedName) setTimeout(openName,400); }
+/* ================= 名前 ================= */
+function openName(){ $('#nameText').value=S.name||''; $('#nameOk').disabled=!S.name; $('#nameModal').classList.add('open'); setTimeout(()=>$('#nameText').focus(),100); }
+function closeName(){ $('#nameModal').classList.remove('open'); S.askedName=1; save(); }
+$('#nameText').oninput=()=>{ $('#nameOk').disabled=!$('#nameText').value.trim(); };
+$('#nameText').onkeydown=e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); if(!$('#nameOk').disabled) $('#nameOk').click(); } };
+$('#nameOk').onclick=()=>{ const n=$('#nameText').value.trim().slice(0,12); if(!n) return; const first=!S.name; S.name=n; closeName(); say(first?`${n}、よろしくね！ いっしょにがんばろ`:`これから「${n}」って呼ぶね`,4500); };
+$('#nameLater').onclick=()=>{ closeName(); if(!S.name) say('名前は「記録」からいつでも教えてね',4000); };
+$('#nameBtn').onclick=()=>{ $('#letterModal').classList.remove('open'); openName(); };
 $('#helpBtn').onclick=()=>showGuide(0);
 $('#gPrev').onclick=()=>showGuide(gi-1);
 $('#gNext').onclick=()=>gi===GUIDE.length-1?closeGuide():showGuide(gi+1);
 $('#gSkip').onclick=closeGuide;
-if(!S.guided) setTimeout(()=>showGuide(0),600);
+if(!S.guided) setTimeout(()=>showGuide(0),600); else if(!S.askedName) setTimeout(openName,1200);
