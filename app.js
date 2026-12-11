@@ -211,9 +211,90 @@ function onVisible(){ tick(); if(document.visibilityState!=='visible') return;
   awayLost=0; }
 document.addEventListener('visibilitychange',onVisible);
 function start(){ last=performance.now(); clearInterval(iv); iv=setInterval(tick,500); }
+/* ================= 集中おわり：ほめる・喜ぶ ================= */
+/* 今日1回目は「ほめる」、2回目からは「いっしょに喜ぶ」。絵・動き・飾り・言葉はそれぞれ数種類から選ぶ */
+const CHEER_POSES={
+  praise:[['cheer_clap','m-clap','sparkle'],['cheer_good','m-nod','sparkle'],['cheer_hanamaru','m-bob','petal'],['cheer_pat','m-sway','sparkle']],
+  joy:[['joy_banzai','m-hop','confetti'],['joy_cheeks','m-wiggle','heart'],['joy_dance','m-dance','note'],['joy_flower','m-bob','petal']],
+};
+const PRAISE_LINES=[
+  ['25分おつかれさま！','さいごまで集中できたね。えらい！'],
+  ['すごい！','25分、ちゃんとやりきったね'],
+  ['はなまる！','きょうの1回目、しっかりできたよ'],
+  ['よくがんばりました','もちぐま、となりでずっと見てたよ'],
+  ['えらいえらい','集中してる顔、かっこよかったよ'],
+  ['やりきったね！','はじめるのがいちばんむずかしいのに、ちゃんとできたね'],
+];
+const JOY_LINES=n=>[
+  [`きょう${n}回目！`,`もう${n*25}分も！ もちぐま、うれしい〜`],
+  ['やったー！',`きょうは${n}回もがんばれたね！`],
+  ['うれしい！','がんばってるのを見てると、もちぐまも元気になるよ'],
+  ['すごすぎる…！',`きょうだけで${n*25}分。ほんとうにえらい`],
+  ['いっしょに喜ぼ！','またいっしょにがんばってくれて、ありがとう'],
+  ['さすが！','つづけてできるの、ほんとうにすごいことだよ'],
+];
+function cheerLine(n){
+  if(n===4) return ['100分たっせい！','きょうはもう、たっぷりがんばったね。もちぐま、おどっちゃう'];
+  if(n>=6) return [`きょう${n}回目…！`,'ほんとうにすごい。でも、むりはしないで、ちゃんと休んでね'];
+  const total=S.done+1;
+  if([10,25,50,100,200].includes(total)) return [`ぜんぶで${total}回目！`,`これまでで${total*25}分。ここまで来たの、ほんとうにすごいよ`];
+  return null;
+}
+function pickNew(arr,key){ const last=+(localStorage.getItem(KEY+'-'+key)??-1); let i=Math.floor(Math.random()*arr.length); if(arr.length>1&&i===last) i=(i+1)%arr.length; localStorage.setItem(KEY+'-'+key,i); return arr[i]; }
+function chime(joy){
+  if(!AC) return; const t0=AC.currentTime+.05, notes=joy?[784,988,1175,1568]:[880,1319];
+  notes.forEach((f,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.value=f;
+    const t=t0+i*(joy?.11:.16); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.16,t+.01); g.gain.exponentialRampToValueAtTime(.0005,t+1.4);
+    o.connect(g); g.connect(master||AC.destination); o.start(t); o.stop(t+1.5); });
+}
+let cheerParts=[], cheerKind='', cheerOn=false, cheerDone=null, cheerAuto=null;
+function showCheer(after){
+  const today=S.log.filter(l=>l.d===dayStr()).length+1, joy=today>=2;
+  const poses=CHEER_POSES[joy?'joy':'praise'].filter(p=>HAS.has(p[0]+'.png'));
+  const [imgName,anim,kind]=poses.length? pickNew(poses,joy?'cj':'cp') : [null,'m-bob',joy?'confetti':'sparkle'];
+  const [big,small]=cheerLine(today)||pickNew(joy?JOY_LINES(today):PRAISE_LINES, joy?'lj':'lp');
+  const im=$('#cheerImg'); im.className=anim; im.style.display=imgName?'':'none'; if(imgName) im.src='img/'+imgName+'.png';
+  const m=$('#cheerMochi'); m.classList.remove('enter'); void m.offsetWidth; m.classList.add('enter');
+  $('#cheerBig').textContent=big; $('#cheerSmall').textContent=small;
+  ['#cheerBig','#cheerSmall','#cheerNext'].forEach(s=>{ const e=$(s); e.style.animation='none'; void e.offsetWidth; e.style.animation=''; });
+  cheerKind=kind; cheerParts=[]; cheerOn=true; cheerDone=after; $('#cheer').classList.add('show'); document.body.classList.add('cheering');
+  chime(joy); requestAnimationFrame(drawCheer);
+  /* 画面を見ているときだけ、しばらくしたら自動で記録へ */
+  clearTimeout(cheerAuto); const arm=()=>{ clearTimeout(cheerAuto); cheerAuto=setTimeout(()=>{ if(document.visibilityState==='visible') closeCheer(); else arm(); },8000); }; arm();
+}
+function closeCheer(){ if(!cheerOn) return; cheerOn=false; clearTimeout(cheerAuto); $('#cheer').classList.remove('show'); document.body.classList.remove('cheering'); const f=cheerDone; cheerDone=null; f&&f(); }
+$('#cheer').onclick=closeCheer;
+/* 確認用：?dev で「ほめる」「喜ぶ」を出す */
+function testCheer(n){ const keep=S.log; S.log=Array.from({length:n-1},()=>({d:dayStr()})); showCheer(()=>{}); S.log=keep; }
+function drawCheer(){
+  if(!cheerOn) return; const c=$('#cheerFx').getContext('2d'); c.clearRect(0,0,W,H);
+  const spawn=cheerKind==='confetti'?3:cheerKind==='heart'?.6:cheerKind==='note'?.35:cheerKind==='petal'?.8:1;
+  for(let k=Math.random()<spawn%1?Math.ceil(spawn):Math.floor(spawn);k>0;k--){
+    const p={t:0,kind:cheerKind,r:Math.random()*6.28,vr:(Math.random()-.5)*.15,hue:[350,40,50,190,280,130][Math.floor(Math.random()*6)]};
+    if(p.kind==='confetti'||p.kind==='petal'){ p.x=Math.random()*W; p.y=-20; p.vx=(Math.random()-.5)*2; p.vy=(p.kind==='petal'?1.2:3)+Math.random()*2; }
+    else if(p.kind==='sparkle'){ const a=Math.random()*6.28, d=180+Math.random()*260; p.x=W/2+Math.cos(a)*d*1.3; p.y=H*.58+Math.sin(a)*d*.8; p.vx=0; p.vy=0; p.life=60+Math.random()*40; p.s=8+Math.random()*14; }
+    else { p.x=W/2+(Math.random()-.5)*420; p.y=H*.72; p.vx=(Math.random()-.5)*1.4; p.vy=-(1.6+Math.random()*1.6); p.s=18+Math.random()*16; p.life=150; p.ch=p.kind==='heart'?'♥':(Math.random()<.5?'♪':'♫'); }
+    cheerParts.push(p);
+  }
+  cheerParts=cheerParts.filter(p=>{ p.t++; p.x+=p.vx+(p.kind==='petal'?Math.sin(p.t/20)*1.2:0); p.y+=p.vy; p.r+=p.vr;
+    if(p.kind==='confetti'||p.kind==='petal') return p.y<H+30;
+    return p.t<p.life; });
+  for(const p of cheerParts){
+    c.save(); c.translate(p.x,p.y);
+    if(p.kind==='confetti'){ c.rotate(p.r); c.scale(1,Math.abs(Math.cos(p.t/8))); c.fillStyle=`hsl(${p.hue},85%,65%)`; c.fillRect(-7,-4,14,8); }
+    else if(p.kind==='petal'){ c.rotate(p.r); c.fillStyle=`hsla(${[345,50,330][p.hue%3]},85%,82%,.95)`; c.beginPath(); c.ellipse(0,0,9,5,0,0,6.28); c.fill(); }
+    else if(p.kind==='sparkle'){ const a=Math.sin(p.t/p.life*Math.PI); c.globalAlpha=a; c.fillStyle='#fff3c4'; c.shadowColor='#ffcf7a'; c.shadowBlur=14; const s=p.s*a;
+      c.beginPath(); for(let i=0;i<8;i++){ const rr=i%2?s*.28:s, an=i*Math.PI/4; c.lineTo(Math.cos(an)*rr,Math.sin(an)*rr); } c.fill(); }
+    else { const a=Math.min(1,p.t/15)*Math.min(1,(p.life-p.t)/40); c.globalAlpha=a; c.font=`${p.s}px sans-serif`; c.textAlign='center'; c.textBaseline='middle';
+      c.fillStyle=p.kind==='heart'?'#ff7aa2':'#ffe08a'; c.shadowColor='rgba(0,0,0,.35)'; c.shadowBlur=6; c.rotate(Math.sin(p.t/18)*.25); c.fillText(p.ch,0,0); }
+    c.restore();
+  }
+  requestAnimationFrame(drawCheer);
+}
+function openRecord(){ $('#recText').value=''; $('#recOk').disabled=true; $('#recModal').classList.add('open'); setTimeout(()=>$('#recText').focus(),100); }
 function finish(){
   if(mode==='focus'){ mode='record'; clearInterval(iv); chooseRest(); $('#roomB').src=restImg; setRest(true); document.body.classList.remove('focus');
-    $('#recText').value=''; $('#recOk').disabled=true; $('#recModal').classList.add('open'); setTimeout(()=>$('#recText').focus(),100); }
+    showCheer(openRecord); }
   else if(mode==='break'){ mode='ready'; left=LEN().f; clearInterval(iv); setRest(false); hideItem();
     if(onIsland) goRoom(null); say('休憩おわり。つぎもいっしょにやる？',4000); }
 }
@@ -421,6 +502,7 @@ $('#fastBtn').onclick=()=>{ fast=!fast; $('#fastBtn').textContent='早送り：'
 $('#plusBtn').onclick=()=>{ addDone('（確認用）'); if(onIsland){ buildSpots(); playReveal(); } render(); };
 $('#plus5Btn').onclick=()=>{ for(let i=0;i<5;i++) addDone('（確認用）'); if(onIsland){ buildSpots(); playReveal(); } render(); };
 $('#devTime').onchange=$('#devSeason').onchange=()=>{ restImg=null; setRoom(); if(onIsland) buildSpots(); };
+$('#cheer1Btn').onclick=()=>testCheer(1); $('#cheer2Btn').onclick=()=>testCheer(2);
 $('#eventBtn').onclick=()=>{ if(mode!=='break'){ mode='break'; left=LEN().b; start(); setRest(true); } breakEvent(true); render(); };
 $('#wipeBtn').onclick=()=>{ if(!confirm('記録を全部消して最初からにしますか？')) return; localStorage.removeItem(KEY); location.reload(); };
 
@@ -435,7 +517,7 @@ let lastV=variant(); setInterval(()=>{ const v=variant(); if(v!==lastV){ lastV=v
 /* ================= 使い方ガイド（初めて開いたときに自動で出る／？ボタンでいつでも） ================= */
 const GUIDE=[
   {img:'img/room_home_focus_night.jpg', t:'もちぐまといっしょに勉強しよう',
-   p:'「はじめる」を押すと25分の集中タイム。\nもちぐまも隣でいっしょに勉強するよ。\n終わったら5分の休憩。これをくり返そう。'},
+   p:'「はじめる」を押すと25分の集中タイム。\nもちぐまも隣でいっしょに勉強するよ。\n25分がんばれたら、もちぐまがほめてくれる。\nそのあと5分の休憩。これをくり返そう。'},
   {img:'img/room_home_rest_night.jpg', t:'集中中は、この画面を開いたままで',
    p:'ほかのタブやアプリに切りかえると、時計が止まるよ。\nちょっとよそ見しても、1回の集中で合計90秒まではセーフ。\n音楽はPCで流してOK。\nほかの画面も使いたいときは「小窓」を出しておけば、時間が進むよ。'},
   {img:'img/room_books_focus.jpg', t:'終わったら、ひとこと記録',
