@@ -459,6 +459,99 @@ function fireSound(out,nodes,timers){
     if(Math.random()<.006) hiss(t); },70));
 }
 
+/* ===== オルゴール曲 =====
+   mel: 「音名 長さ」の並び（R=休み、長さは unit 単位）。ch: 「和音:長さ」の並び（-=和音なし）。
+   埴生の宿（H.R.ビショップ 1823）・さくらんぼの実る頃（A.ルナール 1868）は著作権の切れた原曲メロディーをもとに、
+   オルゴール用の伴奏をつけたもの。もちぐまのワルツはこのアプリのオリジナル曲。 */
+const MB_SONGS={
+  musicbox:{ bpm:92, acc:1,
+    mel:`G4 1 C5 1 E5 1  F#5 2 E5 1  D5 2 B4 1  E5 3  C5 1 E5 1 A5 1  G5 1 F#5 1 D5 1  E5 1.5 D5 .5 B4 1  D5 3
+         G4 1 C5 1 E5 1  F#5 2 A5 1  B5 2 F#5 1  G5 2 E5 1  C5 1 E5 1 A5 1  G5 1.5 F#5 .5 E5 1  D5 2 F#5 1  G5 3
+         B5 2 A5 1  G5 2 E5 1  D5 2 G5 1  F#5 3  E5 2 G5 1  F#5 2 D5 1  C5 1 E5 1 G5 1  F#5 2 D5 1
+         G4 1 C5 1 E5 1  F#5 2 A5 1  B5 2 F#5 1  G5 2 E5 1  C5 1 E5 1 A5 1  G5 1.5 F#5 .5 E5 1  D5 2 F#5 1  G5 3`,
+    ch:`C:3 D:3 Bm:3 Em:3 Am:3 D:3 G:3 G:3  C:3 D:3 Bm:3 Em:3 Am:3 D:3 G:3 G:3
+        Em:3 C:3 G:3 D:3 C:3 Bm:3 Am:3 D:3  C:3 D:3 Bm:3 Em:3 Am:3 D:3 G:3 G:3` },
+  mb_train:{ bpm:80, acc:1,  /* オリジナル：ゆうぐれの海をわたる汽車。短調でなつかしく始まり、後半で明るくひらける */
+    mel:`A4 1 C5 1 E5 1  A5 2 G5 1  E5 2 C5 1  D5 3  F5 1 E5 1 D5 1  G#4 1 B4 1 E5 1  C5 2 B4 1  A4 3
+         A4 1 C5 1 E5 1  A5 2 C6 1  G5 2 E5 1  D5 1.5 E5 .5 G5 1  A5 2 G5 1  B5 2 G#5 1  A5 3  A5 3
+         C6 2 A5 1  B5 2 G5 1  G5 2 E5 1  E5 1 A5 1 C6 1  D6 2 C6 1  B5 1 A5 1 G5 1  E5 2 G5 1  C6 3
+         A5 2 C6 1  D6 2 B5 1  G5 1 B5 1 E6 1  C6 3  F5 1 A5 1 D6 1  B5 2 G#5 1  A5 3  E5 1 C5 1 B4 1`,
+    ch:`Am:3 F:3 C:3 G:3 Dm:3 E:3 Am:3 Am:3  Am:3 F:3 C:3 G:3 F:3 E:3 Am:3 Am:3
+        F:3 G:3 Em:3 Am:3 Dm:3 G:3 C:3 C:3  F:3 G:3 Em:3 Am:3 Dm:3 E:3 Am:3 Am:3` },
+  mb_home:{ bpm:72, acc:1,
+    mel:`F5 .75 G5 .25
+         A5 1.5 Bb5 .5 Bb5 1.5 C6 .5  C6 1.5 A5 .5 A5 1 C6 1  Bb5 1.5 A5 .5 Bb5 1 G5 1  A5 3 F5 .75 G5 .25
+         A5 1.5 Bb5 .5 Bb5 1.5 C6 .5  C6 2 A5 1 C6 1  Bb5 1.5 A5 .5 Bb5 1 G5 1  F5 2 R 1 C6 .5 C6 .5
+         F6 1.5 E6 .5 D6 1.5 C6 .5  C6 2 A5 1 C6 1  Bb5 1.5 A5 .5 Bb5 1 G5 1  A5 3 C6 .5 C6 .5
+         F6 1.5 E6 .5 D6 1.5 C6 .5  C6 2 A5 1 C6 1  C6 1 Bb5 2 G5 1  F5 3 R 1
+         C6 4  Bb5 2 G5 2  F5 1 R 1 G5 1 R 1  A5 2 R 1 C6 1
+         F6 1.5 E6 .5 D6 1.5 C6 .5  C6 2 A5 1 C6 1  Bb5 1.5 A5 .5 Bb5 1 G5 1  F5 3`,
+    ch:`-:1 F:4 F:4 C:4 F:4 F:4 F:4 C:4 F:4 Bb:4 F:4 C:4 F:4 Bb:4 F:4 C:4 F:4
+        F:4 C:4 F:4 F:4 Bb:4 F:4 C:4 F:3` },
+  mb_cerises:{ bpm:160, acc:1,
+    mel:`R 2 C5 1 F5 1 F5 1 F5 1  F5 2 F5 1 G5 1 G5 1 G5 1  G5 1 G5 1 G5 1 A5 1 A5 1 A5 1  A5 2 A5 1 Bb5 1 Bb5 1 Bb5 1
+         Bb5 1 R 1 A5 1 A5 1 A5 1 Bb5 1  A5 3 G5 3  F5 1 R 1 F5 1 Bb5 1 Bb5 1 Bb5 1  Bb5 2 Bb5 1 Bb5 1 D6 1 Bb5 1
+         Bb5 1 A5 1 A5 1 A5 1 A5 1 A5 1  C6 2 A5 1 A5 1 G5 1 F5 1  G5 7 R 1 C5 1 F5 1 F5 1 F5 1
+         F5 2 F5 1 G5 1 G5 1 G5 1  G5 1 G5 1 G5 1 A5 1 A5 1 A5 1  C6 2 A5 1 A5 1 G5 1 F5 1  F5 6`,
+    ch:`F:3 F:3 F:3 C:3 C:3 F:3 F:3 Bb:3 F:3 F:3 F:3 C:3 F:3 Bb:3 Bb:3 Bb:3
+        Bb:3 F:3 F:3 C:3 C:3 C:3 C:3 F:3 F:3 C:3 C:3 F:3 F:3 C:3 F:3 F:3` },
+  /* オリジナル：かぜのうた。竪琴（ライアー）風の音色、民謡のような素朴な3拍子。ニ長調の5音音階 */
+  mb_lyre:{ bpm:88, acc:.5, timbre:'lyre', arp:['r0','50','r1','31','51','31'],
+    mel:`A4 2 F#5 1  E5 1 D5 1 B4 1  D5 2 A4 1  E5 3  F#5 2 B5 1  A5 1 F#5 1 E5 1  D5 1 E5 1 A4 1  D5 3
+         A4 2 F#5 1  E5 1 D5 1 B4 1  D5 2 F#5 1  B5 3  A5 1 B5 1 A5 1  F#5 2 E5 1  E5 1 D5 1 E5 1  D5 3
+         B5 2 A5 1  F#5 2 D5 1  E5 1 F#5 1 B5 1  A5 3  B5 2 D6 1  A5 2 F#5 1  E5 1 F#5 1 A5 1  E5 2 A4 1
+         A4 2 F#5 1  E5 1 D5 1 B4 1  D5 2 F#5 1  B5 3  A5 1 B5 1 A5 1  F#5 2 E5 1  E5 1 D5 1 E5 1  D5 3`,
+    ch:`D:3 G:3 D:3 A:3 Bm:3 G:3 A:3 D:3  D:3 G:3 D:3 Bm:3 G:3 A:3 A:3 D:3
+        G:3 D:3 Em:3 A:3 G:3 F#m:3 Em:3 A:3  D:3 G:3 D:3 Bm:3 G:3 A:3 A:3 D:3` },
+  /* オリジナル：なつのおわりの駅。静かなピアノ風、ホ短調で切なく始まり、後半でゆっくり盛り上がる */
+  mb_piano:{ bpm:66, acc:1, timbre:'piano', arp:['r0','51','31','51'],
+    mel:`B4 1 E5 1 G5 2  E5 1.5 G5 .5 C6 2  B5 1 A5 1 G5 1 D5 1  F#5 4
+         E5 1 A5 1 C6 2  B5 1.5 G5 .5 E5 2  D#5 1 F#5 1 A5 1 F#5 1  E5 4
+         E5 1 G5 1 C6 2  D6 1.5 C6 .5 A5 2  B5 2 D6 1 B5 1  G5 4
+         A5 1 C6 1 E6 2  D6 1 C6 1 A5 1 F#5 1  G5 2 B5 1 D6 1  F#5 2 D#5 2
+         E6 2 C6 1 G5 1  F#5 1 A5 1 D6 2  B5 1.5 A5 .5 F#5 2  G5 2 E5 2
+         C6 2 B5 1 A5 1  B5 2 F#5 1 D#5 1  E5 1 G5 1 B5 1 G5 1  E5 4`,
+    ch:`Em:4 C:4 G:4 D:4 Am:4 Em:4 B:4 Em:4  C:4 D:4 G:4 Em:4 Am:4 D:4 G:4 B:4
+        C:4 D:4 Bm:4 Em:4 Am:4 B:4 Em:4 Em:4` },
+};
+/* 音色ごとの倍音 [倍率, 強さ] と、鳴り終わるまでの長さ */
+const TIMBRE={
+  box:  {wave:'sine',     parts:[[1,1],[2.01,.25],[3.02,.06]],          ring:3,   atk:.006},
+  lyre: {wave:'sine',     parts:[[1,1],[2,.18],[3,.05]],                ring:1.8, atk:.004, echo:.12, sync:true},
+  piano:{wave:'sine',     parts:[[1,1],[2,.35],[3.003,.12],[4.01,.04]], ring:4,   atk:.01},
+};
+const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function noteMidi(s){ const m=/^([A-G])(#|b)?(\d)$/.exec(s); return 12*(+m[3]+1)+PC[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0); }
+function parseSong(song){
+  const ev=[]; let t=0; const tk=song.mel.trim().split(/\s+/);
+  for(let i=0;i<tk.length;i+=2){ const d=+tk[i+1]; if(tk[i]!=='R') ev.push({t,m:noteMidi(tk[i]),v:.12,d}); t+=d; }
+  let c=0; song.ch.trim().split(/\s+/).forEach(x=>{ const [name,ds]=x.split(':'), d=+ds;
+    if(name!=='-'){ const m=/^([A-G])(#|b)?(m)?$/.exec(name), pc=PC[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0), tri=m[3]?[0,3,7]:[0,4,7];
+      const arp=song.arp||['r0','31','51'], bass=48+((pc+12)%12);
+      for(let k=0;k*song.acc<d-1e-6;k++){ const tt=c+k*song.acc, a=arp[k===0?0:1+(k-1)%(arp.length-1)];
+        const m=bass+{r:0,3:tri[1],5:tri[2]}[a[0]]+12*(+a[1]);
+        ev.push(k===0?{t:tt,m,v:.07,d:song.acc*2}:{t:tt,m,v:.035,d:song.acc}); } }
+    c+=d; });
+  ev.sort((a,b)=>a.t-b.t); return {ev,len:Math.max(t,c)};
+}
+function musicBoxSong(song,out,nodes,timers){
+  const {ev,len}=parseSong(song), spu=60/song.bpm;
+  const T=TIMBRE[song.timbre||'box'];
+  /* 残響：sync の音色は拍ぴったりに遅らせ、伴奏とずれて二重に聞こえないようにする */
+  const dl=AC.createDelay(2), fb=AC.createGain(), wet=AC.createGain(); dl.delayTime.value=T.sync?spu:.29; fb.gain.value=T.sync?.15:.25; wet.gain.value=T.echo??.5;
+  dl.connect(fb).connect(dl); dl.connect(wet).connect(out); nodes.push(dl,fb,wet);
+  const tone=(t,m,v,d)=>{ const f=440*Math.pow(2,(m-69)/12), ring=Math.min(T.ring,1.2+d*spu);
+    T.parts.forEach(([mul,a],j)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type=j?'sine':T.wave; o.frequency.value=f*mul;
+      g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(v*a,t+T.atk);
+      if(song.timbre==='piano') g.gain.exponentialRampToValueAtTime(v*a*.45,t+.25);
+      g.gain.exponentialRampToValueAtTime(.0001,t+ring/mul);
+      o.connect(g); g.connect(out); g.connect(dl); o.start(t); o.stop(t+ring/mul+.05); }); };
+  let origin=AC.currentTime+.15, i=0;
+  const tick=()=>{ const until=AC.currentTime+.3;
+    while(origin+ev[i].t*spu<until){ const e=ev[i]; tone(origin+e.t*spu,e.m,e.v,e.d); i++; if(i>=ev.length){ i=0; origin+=len*spu; } } };
+  tick(); timers.push(setInterval(tick,60));
+}
+
 let AC=null, master=null, cur=null;
 function ensureAudio(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=+$('#vol').value; master.connect(AC.destination); } if(AC.state==='suspended') AC.resume(); }
 const NB={}; function noiseBuf(kind){ if(NB[kind]) return NB[kind]; const n=AC.sampleRate*4, b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0); let l=0;
@@ -468,15 +561,18 @@ function stopSound(){ if(cur){ cur.nodes.forEach(n=>{ try{n.stop&&n.stop();}catc
 function playSound(kind){
   stopSound(); localStorage.setItem(KEY+'-sound',kind); if(kind==='off') return; ensureAudio();
   const nodes=[], timers=[], out=AC.createGain(); out.connect(master); nodes.push(out);
-  if(kind==='rain'){ const n=loopNoise('white'), hp=AC.createBiquadFilter(), lp=AC.createBiquadFilter(), g=AC.createGain();
-    hp.type='highpass'; hp.frequency.value=500; lp.type='lowpass'; lp.frequency.value=3200; g.gain.value=.22; n.connect(hp).connect(lp).connect(g).connect(out); nodes.push(n,hp,lp,g);
-    timers.push(setInterval(()=>{ for(let k=0;k<3;k++){ const o=AC.createBufferSource(); o.buffer=noiseBuf('white'); const bp=AC.createBiquadFilter(), gg=AC.createGain(); bp.type='bandpass'; bp.frequency.value=1500+Math.random()*3000; bp.Q.value=8;
-      const t=AC.currentTime+Math.random()*.2; gg.gain.setValueAtTime(0,t); gg.gain.linearRampToValueAtTime(.25*Math.random(),t+.004); gg.gain.exponentialRampToValueAtTime(.0001,t+.06); o.connect(bp).connect(gg).connect(out); o.start(t); o.stop(t+.08); } },120)); }
+  if(kind==='rain'){ /* しとしと雨：やわらかい遠い雨音に、ときどき近くの雨粒。強さがゆっくり波打つ */
+    const n=loopNoise('white'), hp=AC.createBiquadFilter(), lp=AC.createBiquadFilter(), g=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain();
+    hp.type='highpass'; hp.frequency.value=400; lp.type='lowpass'; lp.frequency.value=1800; g.gain.value=.07; lfo.frequency.value=.05; lg.gain.value=.025; lfo.connect(lg).connect(g.gain); lfo.start();
+    n.connect(hp).connect(lp).connect(g).connect(out); nodes.push(n,hp,lp,g,lfo,lg);
+    timers.push(setInterval(()=>{ if(Math.random()<.45){ const o=AC.createBufferSource(); o.buffer=noiseBuf('white'); const bp=AC.createBiquadFilter(), gg=AC.createGain(); bp.type='bandpass'; bp.frequency.value=1800+Math.random()*2500; bp.Q.value=10;
+      const t=AC.currentTime+Math.random()*.2; gg.gain.setValueAtTime(0,t); gg.gain.linearRampToValueAtTime(.02+.07*Math.random(),t+.003); gg.gain.exponentialRampToValueAtTime(.0001,t+.05); o.connect(bp).connect(gg).connect(out); o.start(t); o.stop(t+.07); } },160)); }
   if(kind==='waves'){ const n=loopNoise('brown'), lp=AC.createBiquadFilter(), g=AC.createGain(), lfo=AC.createOscillator(), lg=AC.createGain();
     lp.type='lowpass'; lp.frequency.value=700; g.gain.value=.35; lfo.frequency.value=.09; lg.gain.value=.3; lfo.connect(lg).connect(g.gain); lfo.start();
     n.connect(lp).connect(g).connect(out); nodes.push(n,lp,g,lfo,lg); }
   if(kind==='fire') fireSound(out,nodes,timers);
-  if(kind==='musicbox'){ const scale=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5]; const dl=AC.createDelay(), fb=AC.createGain(); dl.delayTime.value=.33; fb.gain.value=.32; dl.connect(fb).connect(dl); dl.connect(out); nodes.push(dl,fb);
+  if(MB_SONGS[kind]) musicBoxSong(MB_SONGS[kind],out,nodes,timers);
+  if(kind==='mb_random'){ const scale=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5]; const dl=AC.createDelay(), fb=AC.createGain(); dl.delayTime.value=.33; fb.gain.value=.32; dl.connect(fb).connect(dl); dl.connect(out); nodes.push(dl,fb);
     const note=()=>{ const f=pick(scale), t=AC.currentTime; [1,2.01].forEach((m,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.value=f*m;
       g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(i?.03:.12,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+2.2); o.connect(g); g.connect(out); g.connect(dl); o.start(t); o.stop(t+2.3); }); };
     timers.push(setInterval(()=>{ if(Math.random()<.75) note(); },650)); }
