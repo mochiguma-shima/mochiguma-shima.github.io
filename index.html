@@ -81,6 +81,7 @@
   @media (max-height:520px), (max-width:820px){
     .btn{padding:5px 9px;font-size:12px;border-radius:8px}
     select{padding:4px 5px;font-size:12px}
+    #sound{max-width:128px} #pitch{max-width:96px}  /* 曲名が長くても時計やボタンに重ならないように */
     #vol{width:56px!important}
     .hud{gap:8px} .tools{gap:5px} .top{gap:6px}
     .prog{font-size:11px} #label{font-size:10px;margin-bottom:4px}
@@ -139,6 +140,7 @@
     .tools{bottom:auto;top:calc(100% + 92px);left:4%;right:auto;flex-wrap:wrap;gap:8px}
     .btn{padding:8px 13px;font-size:14px}
     select{padding:7px 8px;font-size:14px}
+    #sound,#pitch{max-width:none}
     #vol{width:80px!important}
     #cheer{position:fixed;z-index:7;background:radial-gradient(ellipse at 50% 60%,rgba(70,58,60,.96),rgba(10,12,32,.97) 75%)}
     #cheerMochi{height:min(36%,90vw);bottom:16%}
@@ -194,6 +196,7 @@
     <select id="sound" title="環境音">
       <option value="off">音：なし</option><option value="rain">雨の音</option><option value="waves">波の音</option><option value="fire">焚き火</option><option value="musicbox">オルゴール：もちぐまのワルツ</option><option value="mb_train">オルゴール：うみをわたる汽車</option><option value="mb_lyre">オルゴール：かぜのうた（竪琴風）</option><option value="mb_piano">オルゴール：なつのおわりの駅（ピアノ風）</option><option value="mb_home">オルゴール：埴生の宿</option><option value="mb_cerises">オルゴール：さくらんぼの実る頃</option><option value="mb_random">オルゴール：きまぐれ</option>
     </select>
+    <select id="pitch" title="オルゴールの音の高さ"><option value="0">高さ：もとの高さ</option><option value="-5">高さ：すこし低く</option><option value="-12">高さ：もっと低く</option></select>
     <input type="range" id="vol" min="0" max="1" step="0.01" value="0.5" title="音量" style="width:80px">
     <button class="btn" id="pipBtn" title="いつも手前に出る小窓">小窓</button>
     <button class="btn" id="letterBtn">記録</button>

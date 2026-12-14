@@ -530,7 +530,7 @@ function parseSong(song){
       const arp=song.arp||['r0','31','51'], bass=48+((pc+12)%12);
       for(let k=0;k*song.acc<d-1e-6;k++){ const tt=c+k*song.acc, a=arp[k===0?0:1+(k-1)%(arp.length-1)];
         const m=bass+{r:0,3:tri[1],5:tri[2]}[a[0]]+12*(+a[1]);
-        ev.push(k===0?{t:tt,m,v:.07,d:song.acc*2}:{t:tt,m,v:.035,d:song.acc}); } }
+        ev.push(k===0?{t:tt,m,v:.07,d:song.acc*2,bass:1}:{t:tt,m,v:.035,d:song.acc}); } }
     c+=d; });
   ev.sort((a,b)=>a.t-b.t); return {ev,len:Math.max(t,c)};
 }
@@ -548,12 +548,28 @@ function musicBoxSong(song,out,nodes,timers){
       o.connect(g); g.connect(out); g.connect(dl); o.start(t); o.stop(t+ring/mul+.05); }); };
   let origin=AC.currentTime+.15, i=0;
   const tick=()=>{ const until=AC.currentTime+.3;
-    while(origin+ev[i].t*spu<until){ const e=ev[i]; tone(origin+e.t*spu,e.m,e.v,e.d); i++; if(i>=ev.length){ i=0; origin+=len*spu; } } };
+    while(origin+ev[i].t*spu<until){ const e=ev[i]; tone(origin+e.t*spu,e.m+(e.bass?Math.max(MB_SHIFT,-5):MB_SHIFT),e.v,e.d); /* 低音は下げすぎるとスマホのスピーカーで聞こえないので -5 まで */ i++; if(i>=ev.length){ i=0; origin+=len*spu; } } };
   tick(); timers.push(setInterval(tick,60));
 }
 
 let AC=null, master=null, cur=null;
-function ensureAudio(){ if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=+$('#vol').value; master.connect(AC.destination); } if(AC.state==='suspended') AC.resume(); }
+function ensureAudio(){
+  /* iPhone はマナーモード（消音スイッチ）だと Web の音が消える。「再生」扱いにしてマナーモードでも鳴るようにする */
+  try{ if(navigator.audioSession && navigator.audioSession.type!=='playback') navigator.audioSession.type='playback'; }catch(e){}
+  if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=+$('#vol').value; master.connect(AC.destination); }
+  if(AC.state!=='running') AC.resume().catch(()=>{});
+}
+/* スマホのブラウザは「指を離した／タップした」ときしか音の再生を許さない。最初のタップで音を使える状態にする。
+   アプリを裏に回して戻ったときに止まった音も、ここで再開する */
+let pendingSound=null;
+function unlockAudio(){ ensureAudio();
+  const b=AC.createBuffer(1,1,22050), s=AC.createBufferSource(); s.buffer=b; s.connect(AC.destination); s.start(0);  /* 無音を1回鳴らすと iPhone で音が解禁される */
+  AC.resume().then(()=>{ if(pendingSound){ const k=pendingSound; pendingSound=null; if($('#sound').value===k) playSound(k); } }).catch(()=>{}); }
+['pointerup','touchend','click','keydown'].forEach(ev=>document.addEventListener(ev,()=>{ if(pendingSound||!AC||AC.state!=='running') unlockAudio(); },{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&AC&&AC.state!=='running') AC.resume().catch(()=>{}); });
+/* オルゴールの高さ（半音いくつ下げるか）。たかめ=もとの高さ */
+let MB_SHIFT=+(localStorage.getItem(KEY+'-pitch')??-5);
+const MB_KINDS=['musicbox','mb_train','mb_lyre','mb_piano','mb_home','mb_cerises','mb_random'];
 const NB={}; function noiseBuf(kind){ if(NB[kind]) return NB[kind]; const n=AC.sampleRate*4, b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0); let l=0;
   for(let i=0;i<n;i++){ const w=Math.random()*2-1; if(kind==='brown'){ l=(l+0.02*w)/1.02; d[i]=l*3.5; } else d[i]=w; } return NB[kind]=b; }
 function loopNoise(kind){ const s=AC.createBufferSource(); s.buffer=noiseBuf(kind); s.loop=true; s.start(); return s; }
@@ -572,7 +588,7 @@ function playSound(kind){
     n.connect(lp).connect(g).connect(out); nodes.push(n,lp,g,lfo,lg); }
   if(kind==='fire') fireSound(out,nodes,timers);
   if(MB_SONGS[kind]) musicBoxSong(MB_SONGS[kind],out,nodes,timers);
-  if(kind==='mb_random'){ const scale=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5]; const dl=AC.createDelay(), fb=AC.createGain(); dl.delayTime.value=.33; fb.gain.value=.32; dl.connect(fb).connect(dl); dl.connect(out); nodes.push(dl,fb);
+  if(kind==='mb_random'){ const scale=[523.25,587.33,659.25,783.99,880,1046.5,1174.66,1318.5].map(f=>f*Math.pow(2,MB_SHIFT/12)); const dl=AC.createDelay(), fb=AC.createGain(); dl.delayTime.value=.33; fb.gain.value=.32; dl.connect(fb).connect(dl); dl.connect(out); nodes.push(dl,fb);
     const note=()=>{ const f=pick(scale), t=AC.currentTime; [1,2.01].forEach((m,i)=>{ const o=AC.createOscillator(), g=AC.createGain(); o.type='sine'; o.frequency.value=f*m;
       g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(i?.03:.12,t+.01); g.gain.exponentialRampToValueAtTime(.0001,t+2.2); o.connect(g); g.connect(out); g.connect(dl); o.start(t); o.stop(t+2.3); }); };
     timers.push(setInterval(()=>{ if(Math.random()<.75) note(); },650)); }
@@ -580,7 +596,10 @@ function playSound(kind){
 }
 $('#sound').onchange=e=>playSound(e.target.value);
 $('#vol').oninput=e=>{ ensureAudio(); master.gain.value=+e.target.value; localStorage.setItem(KEY+'-vol',e.target.value); };
-{ const sv=localStorage.getItem(KEY+'-vol'); if(sv) $('#vol').value=sv; const ss=localStorage.getItem(KEY+'-sound'); if(ss&&ss!=='off'){ $('#sound').value=ss; document.addEventListener('pointerdown',()=>playSound(ss),{once:true}); } }
+$('#pitch').value=String(MB_SHIFT);
+$('#pitch').onchange=e=>{ MB_SHIFT=+e.target.value; localStorage.setItem(KEY+'-pitch',e.target.value); const k=$('#sound').value; if(MB_KINDS.includes(k)) playSound(k); };
+/* 前回の音は、最初のタップ（指を離したとき）で鳴らしはじめる */
+{ const sv=localStorage.getItem(KEY+'-vol'); if(sv) $('#vol').value=sv; const ss=localStorage.getItem(KEY+'-sound'); if(ss&&ss!=='off'){ $('#sound').value=ss; pendingSound=ss; } }
 
 /* ================= 小窓 ================= */
 async function openPip(){
